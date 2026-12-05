@@ -1,3 +1,6 @@
+A balanced fee rate estimated to confirm within %s blocks.
+A higher-priority fee rate estimated to confirm in the next block.
+A lower-priority fee rate estimated to confirm within %s blocks.
 Address
 Address reuse
 Address: %s
@@ -8,20 +11,32 @@ Asset commitment
 Asset ID
 Asset name
 Asset: %s
+Average
 Bits
+BLOCK
 Block Challenge
 Block height
 Block not found
 Block %s
+Block #%s
 Block Solution
 Block #%s: %s
+Block Signatures
 Block timestamp
+Block Weight
+BLOCK FILLING
+Block weight divided by four.
 Broadcast raw transaction (hex)
 Broadcast transaction
 Broadcast tx
 Cancel
 Coinbase
 CoinJoin transactions hide the link between inputs and outputs and improves Bitcoin's overall privacy and fungibility for everyone.
+Commitment to all transactions included in the block.
+EXPECTED IN < 1 MINUTE
+EXPECTED IN ~%s MINUTE
+EXPECTED IN ~%s MINUTES
+EXPECTED INTERVAL REACHED
 compared to bitcoind's suggested fee of %s sat/vB for confirmation within 2 blocks
 Confidential
 Confirmed
@@ -39,8 +54,12 @@ Details
 Esplora is currently unavailable, please try again later.
 ETA
 Fee
+Fee Market
 Go
 Height
+High
+How full the block is.
+In block
 In best chain
 In best chain (%s confirmations)
 Included in Block
@@ -57,17 +76,21 @@ lang_id
 lang_name
 Likely self-transfer
 Linked domain
+Loading block...
 Loading...
 Load more
+Low
 Lock time
 ltr
 Mempool
 Merkle root
+N/A
 New asset
 Newer
 Next
 No
 Nonce
+Nonce recorded in the block header.
 None
 Nonstandard
 No outputs
@@ -76,6 +99,7 @@ No reissuance
 No results found
 nSequence
 Number of issuances
+Number of transactions included in this block.
 Older
 OP_RETURN data
 Opted in
@@ -117,9 +141,11 @@ scriptPubKey (hex)
 scriptSig (asm)
 scriptSig (hex)
 Search for block height, hash, transaction, or address
+See More
 SegWit fee savings
 Sending exact amounts (with no change) is an indication the bitcoins likely didn't change hands.
 Sending to a different script type
+Signatures authorizing this Elements block.
 %s from tip
 Size
 Size (KB)
@@ -139,6 +165,10 @@ This transaction re-uses addresses. This makes it trivial to track your transact
 This transaction saved %s on fees by upgrading to native SegWit-Bech32
 This transaction saved %s on fees by upgrading to SegWit and could save %s more by fully upgrading to native SegWit-Bech32
 Ticker
+Time Since Last Block
+Time elapsed between this block and the previous block.
+%s MINUTE PAST EXPECTED INTERVAL
+%s MINUTES PAST EXPECTED INTERVAL
 Timestamp
 Total burned amount
 Total fees
@@ -164,13 +194,132 @@ Unknown
 unknown (%s from tip)
 Unnecessary input heuristic
 Unspent
+Unique identifier for this block.
 Using round payment amounts gives an indication of which output is the payment and which is the change. Padding payment amounts to use all available precision resolves this issue.
 Value
 Value commitment
 Version
+Version bits recorded in the block header.
 Virtual size
 We encountered an error. Please try again later.
+Weight
 Weight (KWU)
 Weight units
 Witness
 Yes
+< 1 MINUTE PAST EXPECTED INTERVAL
+%s SELECTED + COINBASE
+%s added since the last update
+%s days ago
+%s hours ago
+%s minutes ago
+%s removed since the last update
+%s seconds ago
+1 day ago
+1 hour ago
+1 minute ago
+< 1m
+AVERAGE BLOCK TIME
+AVG FEE
+All selected transactions are shown individually.
+Average fee rate and transaction fee in the high-fee portion of this template.
+Average fee rate and transaction fee in the low-fee portion of this template.
+Average fee rate and transaction fee in the middle-fee portion of this template.
+BLOCK #%s
+Bitcoin
+Bitcoin price line chart
+Block is %s% full
+Block utilization unavailable
+Blocks History
+Copy block number %s
+Copy transaction id %s
+Current template weight and serialized size compared with their block limits.
+Difficulty
+Difficulty Adjustment
+EXPECTED ADJ
+EXPECTED ADJ DATE
+Elapsed time since the last block confirmed.
+Elapsed time since the last block confirmed. Bitcoin targets one every ~10 minutes.
+Elapsed time since the last block confirmed. Liquid targets one every ~1 minute.
+Estimated computing power securing the network.
+Exahashes per second
+FEE
+Fee rate
+Fee-rate estimates are unavailable; transactions use a neutral color.
+Gigahashes per second
+HIGH
+Hashes per second
+Hashrate
+High-Value Assets
+How busy mempool activity is. More congestion means higher fees for quick confirmation.
+How full this block is.
+How hard it is to find a valid block. Tracks hashrate.
+How hard it is to mine new blocks. Bitcoin retargets mining difficulty every 2,016 blocks to keep blocks near 10 minutes. Current is the projected next change; Previous was the last change.
+IN MEMPOOL
+Individually rendered transactions
+Kilohashes per second
+LOW
+Latest
+Latest Blocks
+Latest Transactions
+Legacy
+Live
+Loading block utilization
+Loading pending block transactions
+Lower-fee transactions are summarized in the metrics because they do not fit at this resolution.
+Medium
+Megahashes per second
+Mempool Congestion
+Moderate
+Next Block
+Next adj. in %s
+Next adjustment unavailable
+No recent blocks
+Overview
+PREVIOUS ADJ
+Pending Transactions
+Pending block transaction grid
+Petahashes per second
+Recommended Fee
+SIZE
+SegWit
+Share of selected transactions using SegWit or legacy serialization.
+Suggested rate (sat/vB) to confirm in the next block or two.
+TOTAL FEE COLLECTED
+TRANSACTION ID
+TRANSACTIONS
+TX ID
+Terahashes per second
+This panel shows the circulating value of high-value assets on Liquid.
+Total Fees Collected
+Total transaction fees a miner would collect from the current template, shown in bitcoin and US dollars.
+Transaction Types
+Transactions currently selected for the pending block, including the coinbase transaction.
+Transactions currently waiting in the node's mempool.
+Use the arrow keys to inspect transactions and Enter to open one.
+VALUE
+View block %s
+Yottahashes per second
+Zettahashes per second
+am
+d
+h
+just now
+m
+mo
+pm
+s
+w
+y
+%s AGO
+< 1 MINUTE
+DAY
+DAYS
+HOUR
+HOURS
+MINUTE
+MINUTES
+MONTH
+MONTHS
+YEAR
+YEARS

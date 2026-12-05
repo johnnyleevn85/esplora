@@ -1,27 +1,5 @@
-
-#BitcoinTestnet, #LiquidTestnet{
-    display: block;
-}
-
-#Bitcoin, #Liquid{
-    display: none;
-}
-
-.main-nav li.active a{
-    border: 1px solid rgba(168, 184, 201, 1);
-}
-
-.sub-nav .active {
-    border-bottom: solid 2px rgba(168, 184, 201, 1);
-}
-
-.details-btn > div { 
-    color: rgba(168, 184, 201, 1);
-    border: 1px solid rgba(168, 184, 201, 1);
-}
-
-.transaction-box > .footer > div:nth-child(3) {
-    color: rgba(168, 184, 201, 1);
+.sub-nav .active:after {
+  background: #8C8C8C;
 }
 
 .navbar {
@@ -32,12 +10,8 @@
     display: none;
 }
 
-.table-title, .block-header-title, .transaction-header-title, .asset-page h1 {
+.block-header-title, .transaction-header-title, .asset-page h1 {
     display: flex;
-}
-
-.main-nav li a{
-    color: #78838e;
 }
 
 .nav-link:hover{
@@ -54,13 +28,14 @@
     text-align: center;
     font-size: 14px;
     line-height: 2.4;
+    left: 0px;
 }
 
 .sub-nav-container{
-    margin-top: 25px;
+    margin-top: 40px;
 }
 
-.table-title:after, .block-header-title:after, .transaction-header-title:after, .asset-page h1:after {
+.block-header-title:after, .transaction-header-title:after, .asset-page h1:after {
     content: "Testnet";
     font-size: 13px;
     background-color: rgb(48 59 70);

@@ -1,69 +1,165 @@
-import Snabbdom from 'snabbdom-pragma'
-import { formatTime, formatNumber } from './util'
-import loader from '../components/loading'
+import {
+  formatNumber,
+  formatRelativeTime,
+  getBlockPercentageUsed,
+  formatVMB,
+} from "./util";
+import loader from "../components/loading";
+import { BlockIcon, ClockIcon, CopyIcon } from "../components/icons";
+import { InfoStat } from "../components/info-stat";
+import { Tooltip } from "../components/tooltip";
+import PendingBlockDetailsCard from "./pending-block-details-card";
 
-const staticRoot = process.env.STATIC_ROOT || ''
+const staticRoot = process.env.STATIC_ROOT || "";
 
-export const blks = (blocks, viewMore, loadMore, { t, loading, ...S }) =>
-  <div className="block-container">
-  { !blocks ? loader()
-  : !blocks.length ? <p>{t`No recent blocks`}</p>
-  : <div className="blocks-table">
-      <h3 className="table-title font-h3">{t`Latest Blocks`}</h3>
-      <div className="blocks-table-row header">
-        <div className="blocks-table-cell font-h4">{t`Height`}</div>
-        <div className="blocks-table-cell font-h4">{process.browser ? t`Timestamp` : t`Timestamp (UTC)`}</div>
-        <div className="blocks-table-cell font-h4">{t`Transactions`}</div>
-        <div className="blocks-table-cell font-h4">{t`Size (KB)`}</div>
-        <div className="blocks-table-cell font-h4">{t`Weight (KWU)`}</div>
+export const blockTemplateStateForTip = (block, state) =>
+  block &&
+  state &&
+  state.template &&
+  state.template.previousblockhash === block.id
+    ? state
+    : null;
+
+export const blks = (blocks, viewMore, { t, ...S }) => {
+  const blockTemplateState = blockTemplateStateForTip(
+    blocks && blocks[0],
+    S.blockTemplateState,
+  );
+
+  return (
+    <div className="blocks-page">
+    {!blocks ? (
+      loader()
+    ) : !blocks.length ? (
+      <p>{t`No recent blocks`}</p>
+    ) : (
+      <div className="blocks-table">
+        <div className="table-header">
+          <div className="table-header-icon-container">
+            <BlockIcon />
+          </div>
+          <h1 className="table-header-title">{t`Latest Blocks`}</h1>
+        </div>
+
+        {viewMore ? (
+          <PendingBlockDetailsCard
+            bitcoinMarketChart={S.bitcoinMarketChart}
+            bitcoinPrice={S.bitcoinPrice}
+            block={blocks[0]}
+            blockTemplate={
+              blockTemplateState && blockTemplateState.template
+            }
+            detailsOpen={S.pendingBlockDetailsOpen}
+            feeEst={S.feeEst}
+            mempool={S.mempool}
+            metrics={
+              blockTemplateState && blockTemplateState.metrics
+            }
+            t={t}
+            transactionDelta={
+              blockTemplateState && blockTemplateState.delta
+            }
+          />
+        ) : (
+          ""
+        )}
+
+        {viewMore ? (
+          <p className="blocks-section-title">{t`Blocks History`}</p>
+        ) : ""}
+
+        <div className="blocks-table-body">
+          {blocks &&
+            blocks.map((b, index) => (
+              <div className="blocks-table-link-row">
+                <div
+                  className={`blocks-table-card ${S.newBlockEntries && S.newBlockEntries[b.id] ? "new-table-entry" : ""}`}
+                >
+                  <a
+                    className="blocks-table-card-link"
+                    href={`block/${b.id}`}
+                    aria-label={t`View block ${b.height}`}
+                  ></a>
+                  <div className="block-icon-container">
+                    <BlockIcon className="block-table-entry-icon" />
+                  </div>
+                  <div className="block-details">
+                    <div className="block-card-header">
+                      <div className="block-card-top-header">
+                        <div className="mobile-block-icon-container">
+                          <BlockIcon />
+                        </div>
+                        <p className="block-number">
+                          #{b.height.toLocaleString()}
+                        </p>
+                        <button
+                          className="table-copy-button code-button-btn"
+                          type="button"
+                          data-clipboardCopy={"" + b.height}
+                          aria-label={t`Copy block number ${b.height}`}
+                        >
+                          <CopyIcon />
+                        </button>
+                        {index === 0 ? (
+                          <div className="latest-block-badge">{t`Latest`}</div>
+                        ) : (
+                          ""
+                        )}
+                      </div>
+
+                      <p
+                        className="block-timestamp"
+                        title={new Date(b.timestamp * 1000)}
+                      >
+                        <ClockIcon className="block-timestamp-icon" />
+                        {formatRelativeTime(b.timestamp, t)?.toUpperCase()}
+                      </p>
+                    </div>
+                    <div className="block-card-body">
+                      <InfoStat
+                        title={t`TRANSACTIONS`}
+                        value={formatNumber(b.tx_count).toLocaleString()}
+                      />
+                      <InfoStat title={t`SIZE`} value={formatVMB(b.size, "MB")} />
+                    </div>
+
+                    <div className="block-usage">
+                      <div className="usage-and-tooltip">
+                        <p className="usage-number">
+                          {getBlockPercentageUsed(b.weight)}%
+                        </p>
+                        <Tooltip
+                          iconSrc={`${staticRoot}img/icons/tooltip.svg`}
+                          text={t`How full this block is.`}
+                        />
+                      </div>
+                      <div className="usage-bar">
+                        <div
+                          className="usage-bar-fill"
+                          style={{
+                            width: `${getBlockPercentageUsed(b.weight)}%`,
+                          }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+        </div>
+
+        {blocks && viewMore ? (
+          <a className="view-more font-link-semibold" href="blocks/recent">
+            <span>{t`See More`}</span>
+            <div>
+              <img alt="" src={`${staticRoot}img/icons/arrow-right-blue.svg`} />
+            </div>
+          </a>
+        ) : (
+          ""
+        )}
       </div>
-      { blocks && blocks.map(b =>
-        <div className="blocks-table-link-row">
-        <a className="blocks-table-row block-data" href={`block/${b.id}`}>
-          <div className="blocks-table-cell highlighted-text font-p2" data-label={t`Height`}>{b.height}</div>
-          <div className="blocks-table-cell font-p2" data-label={t`Timestamp`}>{formatTime(b.timestamp, false)}</div>
-          <div className="blocks-table-cell font-p2" data-label={t`Transactions`}>{formatNumber(b.tx_count)}</div>
-          <div className="blocks-table-cell font-p2" data-label={t`Size (KB)`}>{formatNumber(b.size/1000)}</div>
-          <div className="blocks-table-cell font-p2" data-label={t`Weight (KWU)`}>{formatNumber(b.weight/1000)}</div>
-        </a>
-        </div>
-      )}
-      {blocks && viewMore ?
-      <a className="view-more font-link-semibold" href="blocks/recent">
-      <span>{t`View more blocks`}</span>
-        <div><img alt="" src={`${staticRoot}img/icons/arrow_right_blu.png`} /></div>
-      </a> : ""}
-      {loadMore ?
-       <div className="load-more-container">
-        <div>
-        { loading
-        ? <div className="load-more disabled"><span>{t`Load more`}</span><div>{loader("small")}</div></div>
-        : pagingNav({ ...S, t }) }
-        </div>
-      </div> 
-      : "" }
+    )}
     </div>
-    }
-  </div>
-  
-
-const pagingNav = ({ nextBlocks, prevBlocks, t }) =>
-  process.browser
-
-? nextBlocks != null &&
-    <div className="load-more g-btn primary-btn font-btn-2" role="button" data-loadmoreBlockHeight={''+nextBlocks}>
-      {t`Load more`}
-    </div>
-
-: [
-    prevBlocks != null &&
-      <a className="load-more" href={`blocks/recent/?start=${prevBlocks}`}>
-        <div><img alt="" src={`${staticRoot}img/icons/arrow_left_blu.png`} /></div>
-        <span>{t`Newer`}</span>
-      </a>
-  , nextBlocks != null &&
-      <a className="load-more" href={`blocks/recent/?start=${nextBlocks}`}>
-        <span>{t`Older`}</span>
-        <div><img alt="" src={`${staticRoot}img/icons/arrow_right_blu.png`} /></div>
-      </a>
-  ]
+  );
+};

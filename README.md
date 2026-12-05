@@ -35,8 +35,6 @@ Join the translation efforts on [Transifex](https://transifex.com/blockstream/es
 
 - Translated to 17 languages
 
-- Light and dark themes
-
 - Noscript support
 
 - For Liquid and other Elements-based chains: support for CT, peg-in/out transactions and multi-asset
@@ -49,6 +47,8 @@ To start a development server with live babel/browserify transpilation, run:
 
 ```bash
 $ git clone https://github.com/Blockstream/esplora && cd esplora
+$ nvm install
+$ nvm use
 $ npm install
 $ export API_URL=http://localhost:3000/ # or https://blockstream.info/api/ if you don't have a local API server
 # (see more config options below)
@@ -57,7 +57,52 @@ $ npm run dev-server
 
 The server will be available at <http://localhost:5000/>
 
+The Node version is pinned in `.nvmrc` and shared by local development, CI, and
+Docker builds. Run `nvm use` from the project directory before starting either
+server locally. Docker's prerender service selects this version at startup.
+
 To display debugging information for the Rx streams in the web developer console, set `localStorage.debug = '*'` and refresh.
+
+### Client polling
+
+Browser polling uses three shared cadence tiers defined in `client/src/const.js`:
+
+- **Fast (30 seconds):** chain tip, pending block templates, and recent mempool
+  transactions shown on the dashboard and recent-transactions page.
+- **Standard (60 seconds):** mempool summary, fee estimates, and pending peg
+  transactions.
+- **Slow (10 minutes):** the Bitcoin market chart, the Liquid high-value-assets
+  panel, and a block-list safety poll used to detect same-height reorganizations.
+
+On Bitcoin and Liquid mainnet, the market chart also supplies the USD values
+shown beside BTC amounts, so it polls on every page that shows them. Other
+networks poll it only on the dashboard.
+
+View-scoped polls run only while their view is active and the browser window is
+focused. Their first tick occurs after a full interval because route entry
+already requests the initial data. This avoids sending duplicate requests when
+opening a page. The chain tip is global and also refreshes immediately when the
+application starts or a block, transaction, or address page is opened.
+
+The block list refreshes when the chain tip height changes, with the slow safety
+poll covering same-height reorganizations. Confirmed peg state and peg chain
+transactions also refresh on new blocks rather than on a timer. A newly observed
+tip resets pending block template polling and delays the next request by 15
+seconds so the electrs cache can refresh.
+
+While an unconfirmed transaction page is focused, mempool summary and fee
+estimates refresh on the standard cadence to keep its ETA, mempool depth, and
+fee analysis current, as before. Confirmation status does not add another
+fixed-rate poll: each newly observed tip requests `/tx/:txid/status`. Once the
+transaction is confirmed, those unconfirmed-transaction refreshes stop and the
+containing block metadata is loaded for the block details shown below the
+transaction.
+
+The dashboard requests both `/mempool/recent` and `/mempool` because they serve
+different UI contracts. `/mempool/recent` supplies the recent transaction list;
+`/mempool` supplies aggregate backlog fields such as transaction count, virtual
+size, total fees, and the fee histogram used by congestion and transaction fee
+analysis.
 
 ## Building
 
@@ -66,6 +111,25 @@ and run `$ npm run dist`. The files will be created under `dist/`.
 
 Because Esplora is a single-page app, the HTTP server needs to be configured to serve the `index.html` file in reply to missing pages.
 See [`contrib/nginx.conf.in`](contrib/nginx.conf.in) for example nginx configuration (TL;DR: `try_files $uri /index.html`).
+
+### Content-hashed frontend assets
+
+Production builds create content-hashed copies of the app, stylesheets, lazy-loaded
+scripts and fonts referenced directly by the stylesheets by default. Original
+filenames are retained for rollback and cached HTML. `asset-manifest.json` in the
+output directory (`dist/`, or `DEST`) maps original relative paths to hashed paths.
+Set `HASH_ASSETS=0` to disable hashing and use plain filenames without a manifest.
+
+Both server-side renderers accept `ASSET_MANIFEST` pointing to this file (default:
+`DEST/asset-manifest.json`, or the project's `dist/asset-manifest.json`). Missing
+manifests fall back to plain filenames; `STATIC_ROOT` is applied to either form.
+
+Deployment must upload new hashed files with
+`Cache-Control: public, max-age=31536000, immutable` **before** updating HTML, and
+must not delete old hashed files immediately after deployment (cached HTML and
+open tabs still reference them). If the server falls back to `index.html` for
+unknown paths, hashed-asset misses must return a real 404 instead, so a missing
+file is never cached as HTML.
 
 ## Pre-rendering server (noscript)
 
@@ -88,10 +152,12 @@ All options are optional.
 
 - `NODE_ENV` - set to `production` to enable js minification, or to `development` to disable (defaults to `production`)
 - `BASE_HREF` - base href for user interface (defaults to `/`, change if not served from the root directory)
+- `BASE_PREFIX` - optional path prefix prepended to each flavor's `BASE_HREF`, to serve the whole multi-network site under a sub-directory (e.g. `BASE_PREFIX=preview` serves `/preview/`, `/preview/signet/`, ...). `API_URL` is left un-prefixed so a prefixed build still uses the same backend
 - `STATIC_ROOT` - root for static assets (defaults to `BASE_HREF`, change to load static assets from a different server)
 - `API_URL` - URL for HTTP REST API (defaults to `/api`, change if the API is available elsewhere)
 - `CANONICAL_URL` - absolute base url for user interface (optional, only required for opensearch and canonical link tags)
 - `NATIVE_ASSET_LABEL` - the name of the network native asset (defaults to `BTC`)
+- `TARGET_BLOCK_INTERVAL_SECONDS` - expected time between blocks, used for confirmation ETAs (defaults to `60` for Elements chains and `600` otherwise)
 - `SITE_TITLE` - website title for `<title>` (defaults to `Block Explorer`)
 - `SITE_DESC` - meta description (defaults to `Esplora Block Explorer`)
 - `HOME_TITLE` - text for homepage title (defaults to `SITE_TITLE`)
@@ -108,8 +174,9 @@ Note that `API_URL` should be set to the publicly-reachable URL where the user's
 
 Elements-only configuration:
 
-- `IS_ELEMENTS` - set to `1` to indicate this is an Elements-based chain (enables asset issuance and peg features)
-- `NATIVE_ASSET_ID` - the ID of the native asset used to pay fees (defaults to `6f0279e9ed041c3d710a9f57d0c02928416460c4b722ae3457a11eec381c526d`, the asset id for BTC)
+- `IS_ELEMENTS` - set to `1` to indicate this is an Elements-based chain (enables asset issuance and Elements-specific features)
+- `SHOW_HIGH_VALUE_ASSETS` - set to `1` to show circulating values for selected assets on the Liquid mainnet dashboard (enabled by the Liquid mainnet flavor)
+- `NATIVE_ASSET_ID` - the ID of the native asset used to pay fees (defaults to `6f0279e9ed041c3d710a9f57d0c02928416460c4b722ae3457a11eec381c526d`, the asset id for LBTC)
 - `BLIND_PREFIX` - the base58 address prefix byte used for confidential addresses (defaults to `12`)
 - `PARENT_CHAIN_EXPLORER_TXOUT` - URL format for linking to transaction outputs on the parent chain, with `{txid}` and `{vout}` as placeholders. Example: `https://blockstream.info/tx/{txid}#output:{vout}`
 - `PARENT_CHAIN_EXPLORER_ADDRESS` - URL format for linking to addresses on parent chain, with `{addr}` replaced by the address. Example: `https://blockstream.info/address/{addr}`
@@ -140,11 +207,28 @@ be configured to the URL reachable by the server, typically `http://localhost:30
 
 ## How to build the Docker image
 
+Build the base image first:
+
+```bash
+docker build -t blockstream/esplora-base -f contrib/Dockerfile.base .
+```
+
+then the main image:
+
 ```bash
 docker build -t esplora -f contrib/Dockerfile .
 ```
 
-Alternatively, you may use the pre-built [`blockstream/esplora` image](https://hub.docker.com/r/blockstream/esplora) from Docker Hub.
+Alternatively, you may use the pre-built [`blockstream/esplora` image](https://hub.docker.com/r/blockstream/esplora) from Docker Hub. The `latest` tag tracks the `master` branch; release tags (e.g. `esplora_v2.10`) are also published as versioned image tags (e.g. `blockstream/esplora:v2.10`) that can be pinned for reproducible deployments.
+
+The GitHub Actions workflow `.github/workflows/publish-mirror.yml` publishes signed
+images for `linux/amd64` and `linux/arm64` to an additional registry using the shared
+`Blockstream/ci-components` publish workflow. Pushes to `master` use the first 12
+characters of the commit SHA as the image tag; `esplora_v*` releases retain the full
+release tag. These image tags are immutable. Configure repository secrets
+`GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, and `GAR_IMAGE` (the image
+path without a tag), and the `production` and `production-build` environments.
+Deployment policies are configured in repository environment settings.
 
 ## How to run the explorer for Bitcoin mainnet
 
@@ -236,14 +320,6 @@ Set `-e NO_ADDRESS_SEARCH=1` to disable the [by-prefix address search](https://g
 Set `-e ENABLE_LIGHTMODE=1` to enable [esplora-electrs's light mode](https://github.com/Blockstream/electrs/#light-mode).
 
 Set `-e ONION_URL=http://xyz.onion` to enable the `Onion-Location` header.
-
-## Build new esplora-base
-
-```bash
-docker build -t blockstream/esplora-base:latest -f contrib/Dockerfile.base .
-docker push blockstream/esplora-base:latest
-docker inspect --format='{{index .RepoDigests 0}}' blockstream/esplora-base
-```
 
 ## Pull tor directly from Docker Hub - `blockstream/tor:latest`
 
